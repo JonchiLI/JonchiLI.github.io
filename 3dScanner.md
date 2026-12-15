@@ -24,8 +24,6 @@ This was an obvious setback, but it taught me that I needed to understand the pu
 
 **Image: Initial circuit setup**
 
-![Initial Arduino and A4988 driver wiring](images/single-driver-wiring.jpg)
-
 For the next class, I came prepared with more research about the A4988 driver and its connections. I also looked into the capacitor requirements and learned more about how the external motor power supply works.
 
 After reviewing the documentation and correcting my wiring, I successfully got one stepper motor working with the Arduino. This was my first major milestone. I learned how the A4988 uses two main signals:
@@ -35,7 +33,7 @@ After reviewing the documentation and correcting my wiring, I successfully got o
 
 I also learned that the capacitor across VMOT and GND helps protect the driver from voltage spikes. Although the motor ran during an early test without the capacitor, that does not mean the capacitor is unnecessary.
 
-**Image: Successful single-motor test**
+**Image: Capacitor failed to work**
 
 ![A4988 driver connected to the Arduino during the initial motor test](images/single-driver-wiring.jpg)
 
@@ -50,10 +48,6 @@ After getting one motor to work, I continued experimenting outside of class and 
 I used separate Arduino output pins for the two drivers so I could control the motors independently. This mattered because the scanner needed two different movements: one motor would rotate the object, while the other would move the sensor.
 
 At this stage, I could make both motors move, but I had not yet developed the complete scanning sequence. The first program moved the motors sequentially. That was enough to test the basic controls, but it was not yet enough to collect measurements in a coordinated way.
-
-**Image: Two-motor setup**
-
-![CNC Shield V3, stepper drivers, wiring, and scanner mechanism](images/cnc-shield-and-scanner-setup.jpg)
 
 **Video: Controlling two motors**
 
@@ -79,9 +73,6 @@ I also had to pay attention to the microstepping jumpers under the A4988 drivers
 
 ![CNC Shield V3 and the scanner's motor wiring](images/cnc-shield-and-scanner-setup.jpg)
 
-**Image: Close-up of stepper drivers and jumpers**
-
-![CNC Shield V3 with the stepper driver modules installed](images/cnc-shield-and-scanner-setup.jpg)
 
 ### Week 4: Mechanical Assembly, Sensor Integration, and Software
 
@@ -100,12 +91,6 @@ The most challenging part was coordinating the mechanical movement with the sens
 I had to revise the motor timing and angles several times. In particular, the Y motor sometimes vibrated or moved in a way that did not match the angle I expected. I experimented with slower movement, acceleration and deceleration, and a smaller scanning angle. The original 180-degree Y movement was too large for the physical arrangement, so I reduced it to 100 degrees in the version documented below.
 
 This showed me that the angle requested in software is not automatically the exact physical angle achieved by the mechanism. The result can depend on the motor's step configuration, microstepping settings, mechanical resistance, and whether the motor misses steps. Also, the code's assumed starting position is not the same as a true physical home position. A limit switch or other position feedback would be needed for more reliable homing.
-
-**Image: Assembled 3D scanner with 3D-printed bracket**
-
-![The scanner's CNC Shield, motor wiring, and mechanical assembly](images/cnc-shield-and-scanner-setup.jpg)
-
-**Image: Live 3D plot output from Python**
 
 
 
