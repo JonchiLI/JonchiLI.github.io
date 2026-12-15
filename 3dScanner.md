@@ -53,8 +53,6 @@ At this stage, I could make both motors move, but I had not yet developed the co
 
 <video src="videos/scanner-mechanical-assembly.mov" controls width="100%"></video>
 
-[Watch the scanner mechanical assembly test](videos/scanner-mechanical-assembly.mov)
-
 ### Week 3: Reorganizing the Electronics with CNC Shield V3
 
 As the project became more complicated, the original loose jumper-wire setup became harder to manage. I switched to a CNC Shield V3 mounted on the Arduino. The shield provided dedicated X- and Y-axis driver slots and motor connections, which made the wiring more organized.
