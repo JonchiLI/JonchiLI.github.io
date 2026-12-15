@@ -51,6 +51,8 @@ At this stage, I could make both motors move, but I had not yet developed the co
 
 **Video: Controlling two motors**
 
+<video src="videos/scanner-mechanical-assembly.mov" controls width="100%"></video>
+
 [Watch the scanner mechanical assembly test](videos/scanner-mechanical-assembly.mov)
 
 ### Week 3: Reorganizing the Electronics with CNC Shield V3
