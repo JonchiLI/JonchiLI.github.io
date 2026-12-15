@@ -245,3 +245,207 @@ My ultimate goal is to have a working scanner that can take an ordinary physical
 So far, I have made good progress on the motor-control side of the project. I went from an unsuccessful first attempt to successfully controlling one motor, and eventually two motors using one Arduino board.
 
 Although the actual 3D scanning system is not complete yet, I now have a working foundation for its mechanical movement. My next challenge is integrating the distance sensor and figuring out how to turn the measurements into an actual 3D model.
+
+### Day 3: Reorganizing Wiring with CNC Shield V3
+
+On Day 3, I reorganized the electronics by moving from loose jumper wiring to a CNC Shield V3 mounted on the Arduino.
+
+Using the CNC Shield cleaned up the pin assignments for both axes (`X_STEP` / `X_DIR` for the bottom motor and `Y_STEP` / `Y_DIR` for the top motor, with `ENABLE` on pin 8) and made it much easier to manage power and driver placement. While setting this up, I also paid closer attention to microstepping jumpers under the A4988 drivers and how they affect step counts and smoothness.
+
+**Image: CNC Shield V3 wiring and driver setup**
+
+![CNC Shield V3 wiring](images/cnc-shield-setup.jpg)
+
+**Image: Close-up of stepper drivers and jumpers**
+
+![Stepper drivers and jumpers](images/driver-jumpers.jpg)
+
+### Day 4: Mechanical Assembly & After-School Software Development
+
+On Day 4, I assembled the physical scanner using a 3D-printed bracket/mount that connects the two stepper motors together and holds the IR distance sensor.
+
+After school, I worked on the Arduino scanning logic and Python visualization script, using Gemini to help compose, debug, and refine the software. Shifting X in 10° increments up to 170° while sweeping Y with acceleration and deceleration—and pairing that serial output with a Python script using `pyserial`, `matplotlib`, and `numpy` to convert angles and IR readings into 3D coordinates—brought the scanner together end to end.
+
+**Image: Assembled 3D scanner with 3D-printed bracket**
+
+![Assembled 3D scanner](images/assembled-scanner.jpg)
+
+**Image: Live 3D plot output from Python**
+
+![Live 3D plot output](images/3d-graph-output.jpg)
+
+**Video: Full scanning sequence in action**
+
+[Watch the completed scanner test](videos/full-scan-demo.mp4)
+
+### Final Code: Coordinated 3D Scan Sequence
+
+For the working scanner, I updated the Arduino code to use the CNC Shield V3 pinout, step the bottom X motor in `10.0°` increments up to `170.0°` (and back), and sweep the top Y motor across `100.0°` with ramped acceleration and deceleration while logging `Y step`, `IR raw`, and `Voltage` over serial.
+
+```cpp
+/*
+  3D Scanner - CNC Shield V3
+
+  X = Bottom motor (object rotation)
+  Y = Top motor (sensor movement)
+*/
+
+const int X_STEP = 2;
+const int X_DIR  = 5;
+
+const int Y_STEP = 3;
+const int Y_DIR  = 6;
+
+const int ENABLE = 8;
+const int IR_SENSOR = A0;
+
+// Motor configuration
+const int MOTOR_STEPS = 200;
+
+// Must match the A4988 jumper settings
+const int MICROSTEPS = 1;
+
+// Scanning angles
+const float X_INCREMENT = 10.0;
+const float X_MAX_ANGLE = 170.0;
+const float Y_SCAN_ANGLE = 100.0;
+
+// X speed: larger delay = slower
+const int X_DELAY = 8000;
+
+// Y acceleration settings
+const int Y_START_DELAY = 10000;
+const int Y_RUN_DELAY = 7000;
+const int Y_ACCEL_STEPS = 40;
+
+// Sensor settings
+const int SENSOR_INTERVAL = 10;
+
+// Convert degrees to step pulses
+int angleToSteps(float angle) {
+  return round(
+    angle * MOTOR_STEPS * MICROSTEPS / 360.0
+  );
+}
+
+// Move X at a constant speed
+void moveX(int steps, bool direction) {
+  digitalWrite(X_DIR, direction);
+
+  for (int i = 0; i < steps; i++) {
+    digitalWrite(X_STEP, HIGH);
+    delayMicroseconds(5);
+    digitalWrite(X_STEP, LOW);
+    delayMicroseconds(X_DELAY);
+  }
+}
+
+// Move Y with acceleration and deceleration
+void moveY(int steps, bool direction) {
+  digitalWrite(Y_DIR, direction);
+
+  for (int i = 0; i < steps; i++) {
+
+    // Calculate acceleration/deceleration
+    int rampPosition = min(i, steps - 1 - i);
+    int ramp = min(rampPosition, Y_ACCEL_STEPS);
+
+    // Gradually reduce delay to increase speed
+    long currentDelay =
+      Y_START_DELAY -
+      ((long)(Y_START_DELAY - Y_RUN_DELAY) *
+      ramp / Y_ACCEL_STEPS);
+
+    digitalWrite(Y_STEP, HIGH);
+    delayMicroseconds(5);
+
+    digitalWrite(Y_STEP, LOW);
+    delayMicroseconds(currentDelay);
+
+    // Collect sensor readings
+    if (i % SENSOR_INTERVAL == 0) {
+      readSensor(i);
+    }
+  }
+}
+
+// Read IR sensor
+void readSensor(int position) {
+  int raw = analogRead(IR_SENSOR);
+  float voltage = raw * (5.0 / 1023.0);
+
+  Serial.print("Y step: ");
+  Serial.print(position);
+
+  Serial.print(" | IR raw: ");
+  Serial.print(raw);
+
+  Serial.print(" | Voltage: ");
+  Serial.println(voltage, 3);
+}
+
+// Complete one Y scan
+void scanY() {
+  int ySteps = angleToSteps(Y_SCAN_ANGLE);
+
+  Serial.println("Y scanning forward...");
+  moveY(ySteps, HIGH);
+
+  delay(1000);
+
+  Serial.println("Y returning...");
+  moveY(ySteps, LOW);
+
+  delay(1000);
+}
+
+// One X movement followed by one Y scan
+void scanPosition(bool direction) {
+  int xSteps = angleToSteps(X_INCREMENT);
+
+  Serial.println("Moving X...");
+  moveX(xSteps, direction);
+
+  // Allow the mechanism to settle
+  delay(1500);
+
+  Serial.println("Starting Y scan...");
+  scanY();
+
+  // Extra settling time before next X movement
+  delay(1500);
+}
+
+void setup() {
+  pinMode(X_STEP, OUTPUT);
+  pinMode(X_DIR, OUTPUT);
+
+  pinMode(Y_STEP, OUTPUT);
+  pinMode(Y_DIR, OUTPUT);
+
+  pinMode(ENABLE, OUTPUT);
+
+  digitalWrite(ENABLE, LOW);
+
+  Serial.begin(9600);
+
+  Serial.println("3D Scanner Initialized");
+  Serial.println("Current physical position assumed as zero.");
+}
+
+void loop() {
+
+  // X moves from 0 to 170 degrees
+  for (int i = 0; i < 17; i++) {
+    scanPosition(HIGH);
+  }
+
+  // X returns from 170 to 0 degrees
+  for (int i = 0; i < 17; i++) {
+    scanPosition(LOW);
+  }
+
+  Serial.println("Full scan completed.");
+
+  delay(3000);
+}
