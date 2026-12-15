@@ -96,6 +96,8 @@ This showed me that the angle requested in software is not automatically the exa
 
 **Video: Full scanning sequence in action**
 
+<video src="videos/ir-sensor-mount-test.mov" controls width="100%"></video>
+
 [Watch the IR sensor mount test](videos/ir-sensor-mount-test.mov)
 
 ## 3. Arduino Programming
